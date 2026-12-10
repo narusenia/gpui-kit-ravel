@@ -464,12 +464,21 @@ impl Root {
     }
 
     /// Get the tooltip overlay entity for this window.
-    pub(crate) fn tooltip_overlay(
+    pub fn tooltip_overlay(
         window: &Window,
         cx: &App,
     ) -> Option<Entity<gpui_base::TooltipOverlay>> {
         let root = window.root::<Root>()??;
         Some(root.read(cx).tooltip_overlay.clone())
+    }
+
+    /// Replace the window's shared tooltip overlay with a host-styled one.
+    ///
+    /// Allows a host that supplies its own tooltip renderer (e.g. from custom
+    /// design tokens) to drive the single [`TooltipOverlay`] `Root` renders,
+    /// avoiding a duplicate overlay layer per window.
+    pub fn set_tooltip_overlay(&mut self, overlay: Entity<gpui_base::TooltipOverlay>) {
+        self.tooltip_overlay = overlay;
     }
 
     /// Get the fallback native-menu overlay entity for this window.

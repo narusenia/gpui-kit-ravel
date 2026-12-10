@@ -151,16 +151,37 @@ impl ThemeRegistry {
     pub fn load_themes_from_str(&mut self, content: &str) -> anyhow::Result<()> {
         let theme_set = serde_json::from_str::<ThemeSet>(content)?;
         for theme in theme_set.themes {
-            if !self.themes.contains_key(&theme.name) {
-                let theme_name = theme.name.clone();
-                self.themes.insert(theme_name, Rc::new(theme));
-                self.has_custom_themes = true;
+            let theme_name = theme.name.clone();
+            if theme.is_default {
+                self.default_themes
+                    .insert(theme.mode, Rc::new(theme.clone()));
             }
+            self.themes.insert(theme_name, Rc::new(theme));
+            self.has_custom_themes = true;
         }
         Ok(())
     }
 
-    fn init_default_themes(&mut self) {
+    /// Replace all non-builtin themes with `themes`.
+    ///
+    /// Restores the bundled default themes first, then inserts each theme in
+    /// `themes` in order (allowing later entries to replace earlier ones with
+    /// the same name, and removing any theme that disappeared from disk).
+    pub fn replace_themes(&mut self, themes: Vec<ThemeConfig>) {
+        self.reset_to_builtin_defaults();
+        for theme in themes {
+            let theme_name = theme.name.clone();
+            let rc = Rc::new(theme);
+            if rc.is_default {
+                self.default_themes.insert(rc.mode, Rc::clone(&rc));
+            }
+            self.themes.insert(theme_name, rc);
+            self.has_custom_themes = true;
+        }
+    }
+
+    fn reset_to_builtin_defaults(&mut self) {
+        self.default_themes.clear();
         let default_themes: Vec<ThemeConfig> = serde_json::from_str::<ThemeSet>(DEFAULT_THEME)
             .expect("failed to parse default theme.")
             .themes;
@@ -171,7 +192,6 @@ impl ThemeRegistry {
                 self.default_themes.insert(ThemeMode::Light, Rc::new(theme));
             }
         }
-        self.themes_dir = PathBuf::from("./themes");
         self.themes = self
             .default_themes
             .values()
@@ -180,6 +200,12 @@ impl ThemeRegistry {
                 (name, Rc::clone(theme))
             })
             .collect();
+        self.has_custom_themes = false;
+    }
+
+    fn init_default_themes(&mut self) {
+        self.themes_dir = PathBuf::from("./themes");
+        self.reset_to_builtin_defaults();
     }
 
     #[cfg(not(target_family = "wasm"))]
@@ -261,27 +287,86 @@ impl ThemeRegistry {
             }
         }
 
-        self.themes.clear();
-        for theme in self.default_themes.values() {
-            self.themes
-                .insert(theme.name.clone(), Rc::new((**theme).clone()));
-        }
-
-        for theme in themes.iter() {
-            if self.themes.contains_key(&theme.name) {
-                continue;
-            }
-
-            if theme.is_default {
-                self.default_themes
-                    .insert(theme.mode, Rc::new(theme.clone()));
-            }
-
-            self.has_custom_themes = true;
-            self.themes
-                .insert(theme.name.clone(), Rc::new(theme.clone()));
-        }
+        self.replace_themes(themes);
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reload_updates_is_default_theme_across_multiple_edits() {
+        let dir = std::env::temp_dir().join(format!(
+            "gpui-kit-theme-reload-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("custom.json");
+
+        let mut registry = ThemeRegistry::default();
+        registry.init_default_themes();
+        registry.themes_dir = dir.clone();
+
+        let make_theme = |bg: &str| {
+            format!(
+                r#"{{"name":"Custom","themes":[{{"name":"Custom Dark","mode":"dark","is_default":true,"colors":{{"background":"{bg}"}}}}]}}"#
+            )
+        };
+
+        std::fs::write(&file, make_theme("#111111")).unwrap();
+        registry.reload().unwrap();
+        assert_eq!(
+            registry.themes()["Custom Dark"].colors.background.as_deref(),
+            Some("#111111")
+        );
+
+        std::fs::write(&file, make_theme("#222222")).unwrap();
+        registry.reload().unwrap();
+        assert_eq!(
+            registry.themes()["Custom Dark"].colors.background.as_deref(),
+            Some("#222222")
+        );
+
+        std::fs::write(&file, make_theme("#333333")).unwrap();
+        registry.reload().unwrap();
+        assert_eq!(
+            registry.themes()["Custom Dark"].colors.background.as_deref(),
+            Some("#333333")
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn replace_themes_updates_and_removes_deleted_themes() {
+        let mut registry = ThemeRegistry::default();
+        registry.init_default_themes();
+
+        let mut first = ThemeConfig::default();
+        first.name = "Custom A".into();
+        first.mode = ThemeMode::Dark;
+        first.colors.background = Some("#101010".into());
+
+        registry.replace_themes(vec![first]);
+        assert_eq!(
+            registry.themes()["Custom A"].colors.background.as_deref(),
+            Some("#101010")
+        );
+
+        let mut second = ThemeConfig::default();
+        second.name = "Custom B".into();
+        second.mode = ThemeMode::Dark;
+        second.colors.background = Some("#202020".into());
+
+        registry.replace_themes(vec![second]);
+        assert!(!registry.themes().contains_key("Custom A"));
+        assert_eq!(
+            registry.themes()["Custom B"].colors.background.as_deref(),
+            Some("#202020")
+        );
     }
 }

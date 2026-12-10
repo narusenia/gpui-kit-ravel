@@ -286,6 +286,16 @@ impl<T> SettingField<T> {
         }
     }
 
+    /// Read the field's current value from `cx`.
+    pub fn get_value(&self, cx: &App) -> T {
+        (self.value)(cx)
+    }
+
+    /// Write `value` through the field's setter into `cx`.
+    pub fn set_value(&self, value: T, cx: &mut App) {
+        (self.set_value)(value, cx)
+    }
+
     /// Set the default value for this setting field, default is None.
     ///
     /// If set, this value can be used to reset the setting to its default state.
@@ -331,6 +341,12 @@ pub trait AnySettingField {
     fn style(&self) -> &StyleRefinement;
     fn is_resettable(&self, cx: &App) -> bool;
     fn reset(&self, window: &mut Window, cx: &mut App);
+    /// Read the current value as a boxed [`Any`].
+    fn value_any(&self, cx: &App) -> Box<dyn Any>;
+    /// Write a boxed [`Any`] value if its concrete type matches the field's value type.
+    ///
+    /// Returns `true` when the type matched and the setter ran, `false` otherwise.
+    fn set_value_any(&self, value: Box<dyn Any>, cx: &mut App) -> bool;
 }
 
 impl<T: Clone + PartialEq + Send + Sync + 'static> AnySettingField for SettingField<T> {
@@ -384,5 +400,19 @@ impl<T: Clone + PartialEq + Send + Sync + 'static> AnySettingField for SettingFi
         };
 
         (self.set_value)(default_value.clone(), cx)
+    }
+
+    fn value_any(&self, cx: &App) -> Box<dyn Any> {
+        Box::new((self.value)(cx))
+    }
+
+    fn set_value_any(&self, value: Box<dyn Any>, cx: &mut App) -> bool {
+        match value.downcast::<T>() {
+            Ok(value) => {
+                (self.set_value)(*value, cx);
+                true
+            }
+            Err(_) => false,
+        }
     }
 }
