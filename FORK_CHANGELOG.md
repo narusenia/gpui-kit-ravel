@@ -2,6 +2,10 @@
 
 Ravel 向けのフォーク差分を新しい順に記録する。上流への追従・rebase や Ravel 側のピン rev 更新時にこのファイルへ追記する。
 
+## 2026-12-25 (`chore/bump-gpui-ce-escape-window-wgpu`)
+
+- `gpui-ce-ravel` のピンを `50686be0`（`fix/ravel-macos-escape-window-close-and-wgpu-size`: macOS 素の Escape 配送修正・クローズ済みウィンドウへの遅延コールバック抑止・Windows `CW_USEDEFAULT` サーフェスサイズ正規化）へ追従。
+
 ## 2026-12-10 (`feat/ravel-host-hooks`)
 
 - **`gpui-component::ThemeRegistry`**:

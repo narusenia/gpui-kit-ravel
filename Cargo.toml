@@ -50,11 +50,11 @@ story = { path = "crates/story" }
 
 # The `gpui` family comes from the gpui-ce fork carrying Ravel's patches.
 # Pinned by rev, not branch: the branch still moves.
-gpui = { package = "gpui-ce", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "417a30bbf4a0b93ba874ed09654a2591bda6b637" }
-gpui_platform = { package = "gpui_ce_platform", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "417a30bbf4a0b93ba874ed09654a2591bda6b637", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-gpui_web = { package = "gpui_ce_web", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "417a30bbf4a0b93ba874ed09654a2591bda6b637" }
-gpui_macros = { package = "gpui_ce_macros", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "417a30bbf4a0b93ba874ed09654a2591bda6b637" }
-sum-tree = { package = "gpui_ce_sum_tree", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "417a30bbf4a0b93ba874ed09654a2591bda6b637" }
+gpui = { package = "gpui-ce", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "50686be01e11da830a2b9482deb76a222bcf7b91" }
+gpui_platform = { package = "gpui_ce_platform", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "50686be01e11da830a2b9482deb76a222bcf7b91", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui_web = { package = "gpui_ce_web", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "50686be01e11da830a2b9482deb76a222bcf7b91" }
+gpui_macros = { package = "gpui_ce_macros", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "50686be01e11da830a2b9482deb76a222bcf7b91" }
+sum-tree = { package = "gpui_ce_sum_tree", git = "https://github.com/narusenia/gpui-ce-ravel.git", rev = "50686be01e11da830a2b9482deb76a222bcf7b91" }
 # `gpui::Hsla` is `palette::Hsla`, and traits such as `IntoColor` — which the
 # `Styled` signatures name — are not re-exported by gpui. Any crate that has to
 # spell one out depends on palette directly, at gpui's own version: a different
